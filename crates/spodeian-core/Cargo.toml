@@ -29,6 +29,7 @@ full = [
     "audio",
     "lake",
     "ml-utils",
+    "infer",
     "kernel",
     "schema",
 ]
@@ -71,6 +72,7 @@ forecast = ["dep:spodeian-forecast"]
 audio = ["dep:spodeian-audio"]
 lake = ["dep:sml-lake"]
 ml-utils = ["dep:sml-runtime"]
+infer = ["dep:sml-infer"]
 kernel = ["dep:sml-kernel"]
 wgpu = ["kernel", "sml-kernel/wgpu"]
 schema = ["dep:sml-schema"]
@@ -91,5 +93,6 @@ spodeian-forecast = { workspace = true, optional = true }
 spodeian-audio = { workspace = true, optional = true }
 sml-lake = { workspace = true, optional = true }
 sml-runtime = { workspace = true, optional = true }
+sml-infer = { workspace = true, optional = true }
 sml-kernel = { workspace = true, optional = true }
 sml-schema = { workspace = true, optional = true }

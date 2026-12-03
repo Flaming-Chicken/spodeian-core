@@ -16,6 +16,7 @@ members = [
     "crates/spodeian-forecast",
     "crates/spodeian-audio",
     "crates/sml-runtime",
+    "crates/sml-infer",
     "crates/sml-schema",
     "crates/sml-kernel",
     "crates/sml-lake",
@@ -52,6 +53,7 @@ spodeian-forecast = { path = "crates/spodeian-forecast", version = "0.1.0" }
 spodeian-audio = { path = "crates/spodeian-audio", version = "0.1.0" }
 # Machine-learning systems crates (formerly spodeian-ml-rs)
 sml-runtime = { path = "crates/sml-runtime", version = "0.2.0" }
+sml-infer = { path = "crates/sml-infer", version = "0.1.0" }
 sml-schema = { path = "crates/sml-schema", version = "0.1.0" }
 sml-kernel = { path = "crates/sml-kernel", version = "0.1.0" }
 sml-lake = { path = "crates/sml-lake", version = "0.2.0" }

@@ -76,6 +76,9 @@ pub use sml_lake as lake;
 #[cfg(feature = "ml-utils")]
 pub use sml_runtime as ml_utils;
 
+#[cfg(feature = "infer")]
+pub use sml_infer as infer;
+
 #[cfg(feature = "kernel")]
 pub use sml_kernel as kernel;
 

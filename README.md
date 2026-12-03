@@ -27,6 +27,7 @@
 | [`spodeian-audio`](crates/spodeian-audio) | `0.1.0` | Pure-Rust WAV PCM `16`/`24`/`32f` codec, linear resampling, acoustic quality metrics, and zero-allocation DSP kernels. |
 | [`sml-kernel`](crates/sml-kernel) | `0.1.0` | WebGPU (`wgpu = "23"`) + WGSL compute pipeline cache (`WgpuContext::new_async`, `run_compute_shader`, `KernelDevice::summary`) with automatic CPU fallback. |
 | [`sml-runtime`](crates/sml-runtime) | `0.2.0` | Candle inference, SafeTensors streaming loader, RK4/Euler continuous flow ODE integrators, L-BFGS optimizer, `GoldenParityHarness`, and `OnlineSlidingStats`. |
+| [`sml-infer`](crates/sml-infer) | `0.1.0` | One `InferenceBackend` trait for chat generation; streaming OpenAI-compatible client for Ollama, LM Studio, BYOK and cloud hosts (native), with a pure SSE/chunk decoder that builds on `wasm32`. |
 | [`sml-schema`](crates/sml-schema) | `0.1.0` | Typed `serde` models, tensor parameter descriptors, and golden verification vector manifests. |
 | [`sml-lake`](crates/sml-lake) | `0.2.0` | Embedded Apache Parquet & Arrow columnar local data lake, LRU staleness eviction, WAL persistence, and synthetic market/acoustic generators. |
 | [`sml-py-bridge`](crates/sml-py-bridge) | `0.1.0` | Desktop-only PyO3 FFI bridge exposing Rust augmentations, ODE solvers, and Arrow zero-copy buffers to Python. |

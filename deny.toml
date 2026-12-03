@@ -22,5 +22,7 @@ allow = [
 ]
 exceptions = [
     # egui's bundled fonts (Hack, Noto, Ubuntu-Light).
+    # Mozilla CA root list used by sml-infer's rustls transport (data licence, permissive).
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
     { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
 ]

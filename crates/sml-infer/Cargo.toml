@@ -1,0 +1,24 @@
+[package]
+name = "sml-infer"
+version = "0.1.0"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Local and remote LLM inference behind one InferenceBackend trait: streaming OpenAI-compatible client for Ollama, LM Studio, BYOK and cloud hosts, with a pure SSE and chunk decoder"
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["http"]
+# Blocking HTTP transport (ureq + rustls). Native targets only; ignored on wasm32.
+http = ["dep:ureq"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { version = "3.5", default-features = false, features = ["rustls"], optional = true }

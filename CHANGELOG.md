@@ -3,6 +3,11 @@
 All notable changes to `spodeian-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+- `sml-infer` 0.1.0 (new crate, umbrella feature `infer`): one `InferenceBackend` trait for chat generation, starting with a streaming OpenAI-compatible client (`http::OpenAiCompatBackend`, feature `http`, native targets) for Ollama, LM Studio, llama.cpp `server`, vLLM and hosted APIs with the user's own key. Text deltas stream to a callback; returning `ControlFlow::Break` cancels and closes the connection. Usage, including prompt-cache hits, comes from the provider's final chunk. An API key is refused unless the URL is HTTPS or loopback. The SSE reader and chunk decoder (`sse`, `openai`) are pure and build on `wasm32`. `deny.toml` allows `webpki-roots` (CDLA-Permissive-2.0), the CA root list used by the rustls transport.
+
 ## [3.5.1] - 2026-12-01
 
 ### Fixed
