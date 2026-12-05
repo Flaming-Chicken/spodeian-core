@@ -8,6 +8,7 @@ repo=$1 base=$2 tag=$3
 work=$(mktemp -d)
 bump="bump/spodeian-core-$tag"
 
+gh auth setup-git   # lets plain `git push` use GH_TOKEN
 gh repo clone "$repo" "$work" -- --branch "$base" --depth 1 -q
 cd "$work"
 
