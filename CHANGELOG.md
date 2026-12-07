@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 ## [Unreleased]
 
 ### Added
-- `spodeian-site` 0.1.0 (Experimental): the `manifest` types of the site kit and the compile-time `SiteManifest::validate()`; the `prefs` and `guard` modules.
+- `spodeian-site` 0.1.0 (Experimental): the `manifest` types of the site kit and the compile-time `SiteManifest::validate()`; the `prefs`, `guard` and `icons` modules.
 
 ## [3.5.1] - 2026-12-01
 
