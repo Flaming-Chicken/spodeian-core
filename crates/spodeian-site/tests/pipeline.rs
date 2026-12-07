@@ -58,14 +58,16 @@ fn static_fixture_checks_builds_and_reports() {
     )
     .unwrap();
     assert_eq!((report.env, report.api_mode), ("production", "off"));
-    assert!(report.findings.is_empty());
+    assert!(report.findings.iter().all(|f| f.warning));
+    assert_eq!(report.findings.len(), 1);
     let json: serde_json::Value = serde_json::from_slice(&fs::read(&report_path).unwrap()).unwrap();
     assert_eq!(json["pages"][0], "/");
+    assert_eq!(json["findings"][0]["warning"], true);
     assert!(root.join("dist/public").is_dir());
 
-    let error = run(&SITE, &[("byline", "Your Name")], Env::Preview).unwrap_err();
-    assert_eq!(error.to_string(), "1 content check(s) failed");
-    assert!(fs::read_to_string(&report_path).unwrap().contains("byline"));
+    let error = run(&SITE, &[("body", "Lorem ipsum")], Env::Preview).unwrap_err();
+    assert_eq!(error.to_string(), "2 content check(s) failed");
+    assert!(fs::read_to_string(&report_path).unwrap().contains("body"));
 
     assert!(run(&DRAFT, &[], Env::Production).is_err());
 

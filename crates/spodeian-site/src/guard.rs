@@ -13,11 +13,13 @@ pub use crate::manifest::{Allow, GuardRules};
 /// **Stability: Experimental** · **Contexts: const | build | browser | worker | native**
 pub const PLACEHOLDER_ATTR: &str = "data-spodeian-placeholder";
 
-/// Filler that is never wanted, matched case-insensitively as whole words.
-const FILLER: &[&str] = &[
-    "lorem",
-    "ipsum",
-    "dolor sit amet",
+/// Never real copy, so it fails the build. Like all filler, matched case-insensitively as
+/// whole words.
+const BROKEN: &[&str] = &["lorem", "ipsum", "dolor sit amet", "{{", "{%"];
+
+/// Usually filler but sometimes real wording ("Please provide your name", a to-do app, an
+/// input hint such as `you@example.com`), so it only warns.
+const SUSPECT: &[&str] = &[
     "todo",
     "tbd",
     "fixme",
@@ -27,26 +29,31 @@ const FILLER: &[&str] = &[
     "@example.",
     "0400 000 000",
     "00 0000 0000",
-    "{{",
-    "{%",
+    "your name",
+    "company name",
+    "jane doe",
+    "john doe",
+    "123 main st",
 ];
 
-/// Filler standing where a name or address would, so matched with these capitals only:
-/// "Please provide your name" is an ordinary form error.
-const CAPITALISED_FILLER: &[&str] = &[
-    "Your Name",
-    "Company Name",
-    "Jane Doe",
-    "John Doe",
-    "123 Main St",
-];
-
-/// Scheduler and social home pages: fine with an account path, filler without one.
+/// Scheduler and social home pages: fine with an account path, probably filler without one,
+/// so a warning.
 const BARE_HOMEPAGES: &[&str] = &[
     "https://cal.com",
     "https://calendly.com",
     "https://facebook.com",
 ];
+
+/// How much a [`Finding`] matters.
+///
+/// **Stability: Experimental** · **Contexts: build | browser | worker | native**
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    /// Fails the build.
+    Error,
+    /// Reported only: it may well be real wording.
+    Warning,
+}
 
 /// A filler or forbidden term found in a text.
 ///
@@ -55,36 +62,42 @@ const BARE_HOMEPAGES: &[&str] = &[
 pub struct Finding {
     /// The term that matched.
     pub pattern: &'static str,
+    /// Whether it fails the build.
+    pub severity: Severity,
     /// `Some(reason)` when [`GuardRules::allow`] lets it through here; print it, don't fail.
     pub allowed: Option<&'static str>,
 }
 
 /// Finds forbidden terms (anywhere, even inside words), the built-in filler, the project's
-/// `deny_patterns` and bare home-page links in `text`. `location` is the file or const id
+/// `deny_patterns` and bare home-page links in `text`. The project's own terms and text that
+/// is never real copy are errors; the rest are warnings. `location` is the file or const id
 /// that [`GuardRules::allow`] entries refer to.
 ///
 /// **Stability: Experimental** · **Contexts: build | browser | worker | native**
 #[must_use]
 pub fn check_text(text: &str, location: &str, rules: &GuardRules) -> Vec<Finding> {
-    let names = CAPITALISED_FILLER
-        .iter()
-        .filter(|pattern| has_word(text, pattern));
     let text = text.to_lowercase();
+    let words = |patterns: &'static [&'static str]| {
+        patterns
+            .iter()
+            .filter(|pattern| has_word(&text, &pattern.to_lowercase()))
+    };
     let forbidden = rules
         .forbidden
         .iter()
         .filter(|term| text.contains(&term.to_lowercase()));
-    let filler = FILLER
-        .iter()
-        .chain(rules.deny_patterns)
-        .filter(|pattern| has_word(&text, &pattern.to_lowercase()));
-    let bare = BARE_HOMEPAGES.iter().filter(|url| has_bare_url(&text, url));
-    forbidden
-        .chain(filler)
-        .chain(names)
-        .chain(bare)
-        .map(|&pattern| Finding {
+    let errors = forbidden
+        .chain(words(BROKEN))
+        .chain(words(rules.deny_patterns))
+        .map(|&pattern| (pattern, Severity::Error));
+    let warnings = words(SUSPECT)
+        .chain(BARE_HOMEPAGES.iter().filter(|url| has_bare_url(&text, url)))
+        .map(|&pattern| (pattern, Severity::Warning));
+    errors
+        .chain(warnings)
+        .map(|(pattern, severity)| Finding {
             pattern,
+            severity,
             allowed: rules
                 .allow
                 .iter()
@@ -279,15 +292,34 @@ mod tests {
     }
 
     #[test]
-    fn name_filler_needs_its_capitals() {
-        let none = GuardRules::NONE;
-        assert!(patterns("Please provide your name", &none).is_empty());
-        assert!(patterns("your company name, 123 main street", &none).is_empty());
-        assert_eq!(patterns("Written by Your Name", &none), ["Your Name"]);
-        assert_eq!(
-            patterns("123 Main St, Jane Doe", &none),
-            ["Jane Doe", "123 Main St"]
-        );
+    fn only_what_can_never_be_real_copy_is_an_error() {
+        const RULES: GuardRules = GuardRules {
+            forbidden: &["medicare"],
+            deny_patterns: &["coming soon"],
+            ..GuardRules::NONE
+        };
+        let severities = |text| {
+            check_text(text, "here", &RULES)
+                .into_iter()
+                .map(|f| f.severity)
+                .collect::<Vec<_>>()
+        };
+        for text in ["Lorem", "{% if %}", "Medicare", "Coming soon"] {
+            assert_eq!(severities(text), [Severity::Error], "{text}");
+        }
+        for text in [
+            "Please provide your name",
+            "YOUR NAME",
+            "TODO",
+            "you@example.com",
+            "https://cal.com",
+        ] {
+            assert!(!severities(text).is_empty(), "{text}");
+            assert!(
+                severities(text).iter().all(|s| *s == Severity::Warning),
+                "{text}"
+            );
+        }
     }
 
     #[test]

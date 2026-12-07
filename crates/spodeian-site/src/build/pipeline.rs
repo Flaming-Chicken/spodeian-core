@@ -13,7 +13,7 @@ use std::{env, fmt, fs, io};
 
 use serde::{Deserialize, Serialize};
 
-use crate::guard;
+use crate::guard::{self, Severity};
 use crate::manifest::{Env, Mount, Render, SiteManifest};
 
 const WASM: &str = "wasm32-unknown-unknown";
@@ -77,7 +77,9 @@ pub struct Finding {
     pub location: String,
     /// What is wrong.
     pub problem: String,
-    /// `Some(reason)` when a guard exception covers it; it doesn't fail the build.
+    /// Only warns, so it doesn't fail the build.
+    pub warning: bool,
+    /// `Some(reason)` when a guard exception covers it; it is neither a warning nor a failure.
     pub allowed: Option<&'static str>,
 }
 
@@ -133,7 +135,7 @@ impl From<serde_json::Error> for Error {
 /// **Stability: Experimental** · **Contexts: build**
 ///
 /// # Errors
-/// A finding that no exception covers, a failing command, or unreadable project metadata.
+/// An error finding that no exception covers, a failing command, or unreadable project metadata.
 pub fn check(project: &Project<'_>) -> Result<Vec<Finding>, Error> {
     let (shape, _) = metadata(project.root)?;
     let findings = content_findings(project, &shape);
@@ -192,14 +194,16 @@ pub fn build(project: &Project<'_>) -> Result<Report, Error> {
     Ok(report)
 }
 
-/// Prints every finding and fails if any has no exception.
+/// Prints every finding and fails if any error has no exception.
 fn verdict(findings: &[Finding]) -> Result<(), Error> {
     let mut failed = 0;
     for f in findings {
+        let (problem, location) = (&f.problem, &f.location);
         match f.allowed {
-            Some(reason) => println!("allowed: {} in {} ({reason})", f.problem, f.location),
+            Some(reason) => println!("allowed: {problem} in {location} ({reason})"),
+            None if f.warning => println!("warning: {problem} in {location}"),
             None => {
-                println!("error: {} in {}", f.problem, f.location);
+                println!("error: {problem} in {location}");
                 failed += 1;
             }
         }
@@ -249,6 +253,7 @@ fn content_findings(project: &Project<'_>, shape: &Shape) -> Vec<Finding> {
     let finding = |location: &str, problem: String| Finding {
         location: location.to_string(),
         problem,
+        warning: false,
         allowed: None,
     };
     let mut all = texts(site);
@@ -262,6 +267,7 @@ fn content_findings(project: &Project<'_>, shape: &Shape) -> Vec<Finding> {
                 .map(move |f| Finding {
                     location: location.to_string(),
                     problem: format!("\"{}\"", f.pattern),
+                    warning: f.severity == Severity::Warning,
                     allowed: f.allowed,
                 })
         })
