@@ -3081,6 +3081,9 @@ dependencies = [
 name = "spodeian-site"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "spodeian-site",
  "spodeian-tokens",
  "trybuild",
 ]

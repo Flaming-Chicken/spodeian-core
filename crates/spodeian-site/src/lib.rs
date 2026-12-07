@@ -6,6 +6,8 @@
 #![deny(missing_docs)]
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
+#[cfg(feature = "build")]
+pub mod build;
 pub mod guard;
 pub mod icons;
 pub mod manifest;

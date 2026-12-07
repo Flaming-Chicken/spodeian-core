@@ -27,13 +27,18 @@ const FILLER: &[&str] = &[
     "@example.",
     "0400 000 000",
     "00 0000 0000",
-    "your name",
-    "company name",
-    "jane doe",
-    "john doe",
-    "123 main st",
     "{{",
     "{%",
+];
+
+/// Filler standing where a name or address would, so matched with these capitals only:
+/// "Please provide your name" is an ordinary form error.
+const CAPITALISED_FILLER: &[&str] = &[
+    "Your Name",
+    "Company Name",
+    "Jane Doe",
+    "John Doe",
+    "123 Main St",
 ];
 
 /// Scheduler and social home pages: fine with an account path, filler without one.
@@ -61,6 +66,9 @@ pub struct Finding {
 /// **Stability: Experimental** · **Contexts: build | browser | worker | native**
 #[must_use]
 pub fn check_text(text: &str, location: &str, rules: &GuardRules) -> Vec<Finding> {
+    let names = CAPITALISED_FILLER
+        .iter()
+        .filter(|pattern| has_word(text, pattern));
     let text = text.to_lowercase();
     let forbidden = rules
         .forbidden
@@ -73,6 +81,7 @@ pub fn check_text(text: &str, location: &str, rules: &GuardRules) -> Vec<Finding
     let bare = BARE_HOMEPAGES.iter().filter(|url| has_bare_url(&text, url));
     forbidden
         .chain(filler)
+        .chain(names)
         .chain(bare)
         .map(|&pattern| Finding {
             pattern,
@@ -267,6 +276,18 @@ mod tests {
             assert_eq!(patterns(bare, &none).len(), 1, "{bare}");
         }
         assert!(patterns("https://cal.com/pottery https://facebook.community", &none).is_empty());
+    }
+
+    #[test]
+    fn name_filler_needs_its_capitals() {
+        let none = GuardRules::NONE;
+        assert!(patterns("Please provide your name", &none).is_empty());
+        assert!(patterns("your company name, 123 main street", &none).is_empty());
+        assert_eq!(patterns("Written by Your Name", &none), ["Your Name"]);
+        assert_eq!(
+            patterns("123 Main St, Jane Doe", &none),
+            ["Jane Doe", "123 Main St"]
+        );
     }
 
     #[test]

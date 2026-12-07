@@ -7,3 +7,6 @@ sitemap, meta tags and checks are generated from it.
 
 The default features build for native, `wasm32-unknown-unknown`,
 Android and iOS.
+
+The `build` feature adds `build::pipeline`, for a project's `xtask`. It reads
+`[workspace.metadata.spodeian]` from the workspace `Cargo.toml`.
