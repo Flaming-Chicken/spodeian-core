@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Refuses a push to `main` unless that commit passed tools/local-ci.sh. Other branches are
+# never held up. Turn on per clone:  git config core.hooksPath .githooks
+set -u
+zero=0000000000000000000000000000000000000000
+records="$(git rev-parse --git-common-dir)/local-ci"
+while read -r _ sha remote_ref _; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+  if [ "$sha" = "$zero" ]; then
+    echo "pre-push: refusing to delete main" >&2
+    exit 1
+  fi
+  if [ ! -f "$records/$sha" ] && [ "$sha" = "$(git rev-parse HEAD)" ]; then
+    echo "pre-push: no result for $sha, running the checks" >&2
+    bash tools/local-ci.sh >&2 </dev/null
+  fi
+  if [ "$(cat "$records/$sha" 2>/dev/null)" != pass ]; then
+    echo "pre-push: $sha has not passed the checks; check it out and run: bash tools/local-ci.sh" >&2
+    exit 1
+  fi
+done
