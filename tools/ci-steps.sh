@@ -1,5 +1,5 @@
 # Mirrors the jobs of .github/workflows/ci.yml. Sourced by tools/local-ci.sh, which provides
-# `step name command...` and `skip name reason`.
+# `step`, `skip` and `missing` (see there).
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTC_WRAPPER=""
 
 step "fmt" cargo fmt --all -- --check
@@ -17,8 +17,10 @@ fi
 
 if [ -n "${ANDROID_NDK_HOME:-}" ] && command -v cargo-ndk >/dev/null; then
   step "android check" cargo ndk -t arm64-v8a check --workspace
+elif [ -z "${ANDROID_NDK_HOME:-}" ]; then
+  skip "android check" "set ANDROID_NDK_HOME"
 else
-  skip "android check" "set ANDROID_NDK_HOME and install cargo-ndk"
+  missing "android check" cargo-ndk
 fi
 
 ios_crates=()
@@ -45,11 +47,11 @@ if command -v cargo-semver-checks >/dev/null; then
   }
   step "semver" semver
 else
-  skip "semver" "install cargo-semver-checks"
+  missing "semver" cargo-semver-checks
 fi
 
 if command -v uv >/dev/null; then
   step "python" bash -c 'cd python && uv sync --all-groups && uv run python scripts/build_bridge.py && uv run pytest'
 else
-  skip "python" "install uv"
+  missing "python" uv
 fi

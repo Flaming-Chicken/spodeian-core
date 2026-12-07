@@ -10,10 +10,11 @@ git config user.name test && git config user.email test@users.noreply.github.com
 mkdir -p tools .githooks
 cp "$here/tools/local-ci.sh" tools/
 cp "$here/.githooks/pre-push" .githooks/
-echo target/ >.gitignore
+git config status.showUntrackedFiles no # the runner must not rely on this
 echo 'step "outcome" test ! -f broken' >tools/ci-steps.sh
 commit() { git add -A && git commit -qm "$1" && git rev-parse HEAD; }
-push() { echo "ref $1 refs/heads/$2 0" | bash .githooks/pre-push >/dev/null 2>&1; }
+push_ref() { echo "ref $1 $2 0" | bash .githooks/pre-push >/dev/null 2>&1; }
+push() { push_ref "$1" "refs/heads/$2"; }
 expect() { # wanted exit status, description, command...
   local want=$1 what=$2 got=0
   shift 2
@@ -34,5 +35,10 @@ expect 1 "an unchecked commit that is not checked out is refused" push "$uncheck
 git checkout -q "$unchecked"
 touch dirty
 expect 1 "no record is made from a dirty tree" push "$unchecked" main
+git tag -a v1.0.0 -m release "$bad"
+expect 1 "a failing commit may not be tagged as a release" push_ref "$(git rev-parse v1.0.0)" refs/tags/v1.0.0
+git tag -a v0.9.0 -m release "$good"
+expect 0 "an annotated tag on a passing commit may" push_ref "$(git rev-parse v0.9.0)" refs/tags/v0.9.0
+expect 0 "other tags are not held up" push_ref "$bad" refs/tags/scratch
 expect 1 "main may not be deleted" push 0000000000000000000000000000000000000000 main
 echo "pre-push: all cases pass"
