@@ -89,7 +89,7 @@ jobs:
       - name: Clippy for iOS device and simulator
         run: |
           for target in aarch64-apple-ios aarch64-apple-ios-sim; do
-            cargo clippy --target "$target" --all-targets -p spodeian-cache -p spodeian-export               -p spodeian-leptos-ui -p spodeian-parallel -p spodeian-persist -p spodeian-telemetry               -p spodeian-tokens -p spodeian-ui -p spodeian-web-utils -- -D warnings
+            cargo clippy --target "$target" --all-targets -p spodeian-cache -p spodeian-export               -p spodeian-leptos-ui -p spodeian-parallel -p spodeian-persist -p spodeian-site -p spodeian-telemetry               -p spodeian-tokens -p spodeian-ui -p spodeian-web-utils -- -D warnings
           done
 
   licenses:
