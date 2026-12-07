@@ -153,6 +153,8 @@ bytemuck = { version = "1.16", features = ["derive"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
+# Set by the site pipeline for production builds (spodeian-site).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(spodeian_production)"] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

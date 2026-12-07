@@ -22,6 +22,7 @@
 //!     pages: PAGES,
 //!     ..SiteManifest::DEFAULTS
 //! };
+//! const _: () = SITE.validate();
 //! assert_eq!(SITE.pages[0].nav_label, "Home");
 //! ```
 
