@@ -12,6 +12,7 @@ readme = "README.md"
 workspace = true
 
 [dependencies]
+spodeian-tokens = { workspace = true }
 
 [dev-dependencies]
 trybuild = "1"
