@@ -3,6 +3,11 @@
 All notable changes to `spodeian-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+- `spodeian-site` 0.1.0 (Experimental): the `manifest` types of the site kit.
+
 ## [3.5.1] - 2026-12-01
 
 ### Fixed
