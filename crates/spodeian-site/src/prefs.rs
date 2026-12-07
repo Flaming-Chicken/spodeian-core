@@ -88,7 +88,7 @@ impl Preferences {
     #[must_use]
     pub fn decode(text: &str) -> Self {
         let mut prefs = Self::default();
-        for field in text.replace("%3B", ";").split(';') {
+        for field in text.replace("%3B", ";").replace("%3b", ";").split(';') {
             let Some((key, value)) = field.trim().split_once('=') else {
                 continue;
             };
@@ -220,6 +220,7 @@ mod tests {
             .and_then(|pair| pair.strip_prefix("sk-prefs="))
             .unwrap();
         assert_eq!(Preferences::decode(value), prefs);
+        assert_eq!(Preferences::decode(&value.replace("%3B", "%3b")), prefs);
         assert!(cookie.contains("; Domain=example.test; "));
         assert!(!prefs.cookie_string("").contains("Domain"));
         assert_eq!(storage_key("btw"), "btw.prefs");

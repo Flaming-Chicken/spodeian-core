@@ -168,6 +168,7 @@ pub fn find_placeholders(html: &str) -> Vec<String> {
         };
         let inner = &after_eq[1..];
         let Some(end) = inner.find(quote) else {
+            found.push(UNLABELLED.to_string());
             break;
         };
         let label = inner[..end].trim();
@@ -344,11 +345,19 @@ mod tests {
         let html = r#"<section data-spodeian-placeholder="Client testimonials pending"></section>
             <style>[data-spodeian-placeholder] {}</style><div data-spodeian-placeholder=x></div><p data-spodeian-placeholder=''></p>"#;
         assert_eq!(
-            check_placeholders([("index.html", html), ("about.html", "<p>fine</p>")]),
+            check_placeholders([
+                ("index.html", html),
+                ("about.html", "<p>fine</p>"),
+                (
+                    "broken.html",
+                    r#"<div data-spodeian-placeholder="unclosed></div>"#
+                ),
+            ]),
             [
                 ("index.html", "Client testimonials pending".to_string()),
                 ("index.html", "Unresolved placeholder".to_string()),
                 ("index.html", "Unresolved placeholder".to_string()),
+                ("broken.html", "Unresolved placeholder".to_string()),
             ]
         );
     }
