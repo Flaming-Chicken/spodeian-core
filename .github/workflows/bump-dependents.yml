@@ -37,13 +37,13 @@ jobs:
           only = os.environ.get("ONLY")
           if only:
               deps = [d for d in deps if d["repo"] == only]
-          print("matrix=" + json.dumps({"include": deps}))
+          print("matrix=" + (json.dumps({"include": deps}) if deps else ""))
           print("tag=" + os.environ["TAG"])
           PY
 
   bump:
     needs: list
-    if: needs.list.outputs.matrix != '{"include": []}'
+    if: needs.list.outputs.matrix != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
