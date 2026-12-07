@@ -4,4 +4,5 @@
 //!
 //! **Contexts: build**
 
+pub mod finalise;
 pub mod pipeline;

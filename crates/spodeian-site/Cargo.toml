@@ -13,12 +13,13 @@ workspace = true
 
 [features]
 # The build pipeline, for a project's `xtask`. Never enable it in browser or Worker crates.
-build = ["dep:serde", "dep:serde_json"]
+build = ["dep:serde", "dep:serde_json", "dep:spodeian-web-utils"]
 
 [dependencies]
 spodeian-tokens = { workspace = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+spodeian-web-utils = { workspace = true, optional = true }
 
 [dev-dependencies]
 # So that `cargo test --workspace` covers the pipeline without `--all-features`.

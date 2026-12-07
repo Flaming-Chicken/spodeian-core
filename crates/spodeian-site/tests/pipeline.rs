@@ -3,8 +3,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use spodeian_site::build::pipeline::{Project, build};
-use spodeian_site::manifest::{Brand, Env, PageDef, SiteManifest, page};
+use spodeian_site::build::finalise::{FinaliseOptions, finalise};
+use spodeian_site::build::pipeline::{Client, Project, build};
+use spodeian_site::manifest::{Brand, EguiSurface, Env, Mount, PageDef, SiteManifest, page};
 
 const PAGES: &[PageDef] = &[page(
     "home",
@@ -64,6 +65,40 @@ fn static_fixture_checks_builds_and_reports() {
     assert_eq!(json["pages"][0], "/");
     assert_eq!(json["findings"][0]["warning"], true);
     assert!(root.join("dist/public").is_dir());
+    for file in [
+        "index.html",
+        "sitemap.xml",
+        "robots.txt",
+        "_headers",
+        ".well-known/spodeian-app.json",
+    ] {
+        assert!(root.join("dist/public").join(file).is_file(), "{file}");
+        assert!(report.sizes.contains_key(file), "{file}");
+    }
+
+    const WITH_UNUSED_SURFACE: SiteManifest = SiteManifest {
+        egui: &[EguiSurface {
+            name: "chart",
+            mount: Mount::Embedded,
+            fallback: "Chart",
+        }],
+        ..SITE
+    };
+    let surface_err = finalise(
+        &root.join("dist/public"),
+        &WITH_UNUSED_SURFACE,
+        &FinaliseOptions {
+            env: Env::Production,
+            client: Client::None,
+            pwa: false,
+            build_id: report.build_id.clone(),
+        },
+    )
+    .unwrap_err();
+    assert!(
+        surface_err.to_string().contains("content check"),
+        "{surface_err}"
+    );
 
     let error = run(&SITE, &[("body", "Lorem ipsum")], Env::Preview).unwrap_err();
     assert_eq!(error.to_string(), "2 content check(s) failed");
