@@ -13,7 +13,7 @@ workspace = true
 
 [features]
 # The build pipeline, for a project's `xtask`. Never enable it in browser or Worker crates.
-build = ["dep:serde", "dep:serde_json"]
+build = ["dep:serde", "dep:serde_json", "dep:spodeian-web-utils"]
 # Browser APIs and runtime.
 web = ["dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
 # Cloudflare Worker runtime and API server.
@@ -24,6 +24,7 @@ spodeian-tokens = { workspace = true }
 web-time = { workspace = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+spodeian-web-utils = { workspace = true, optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = { workspace = true, optional = true }

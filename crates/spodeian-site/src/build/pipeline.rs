@@ -1,5 +1,5 @@
-//! One publish pipeline for every project type: stage 1 (`check`), stage 2 (client build) and
-//! `dist/report.json`. Pre-rendering and finalising are later stages.
+//! One publish pipeline for every project type: stages 1–4 (`check`, client build, pre-render,
+//! finalise) and `dist/report.json`. Deploy, serve and rollback are later stages.
 //!
 //! **Stability: Experimental**
 //!
@@ -13,8 +13,9 @@ use std::{env, fmt, fs, io};
 
 use serde::{Deserialize, Serialize};
 
+use super::finalise::{self, FinaliseOptions};
 use crate::guard::{self, Severity};
-use crate::manifest::{Env, Mount, Render, SiteManifest};
+use crate::manifest::{Env, Mount, PageDef, Render, SiteManifest};
 
 const WASM: &str = "wasm32-unknown-unknown";
 
@@ -102,13 +103,16 @@ pub struct Report {
     pub pages: Vec<&'static str>,
     /// Worker routes with their reasons.
     pub routes: Vec<String>,
+    /// Embedded egui surface names left unchecked because the site has edge pages.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unchecked_surfaces: Vec<&'static str>,
 }
 
 /// Why the pipeline stopped.
 ///
 /// **Stability: Experimental** · **Contexts: build**
 #[derive(Debug)]
-pub struct Error(String);
+pub struct Error(pub(crate) String);
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -144,14 +148,32 @@ pub fn check(project: &Project<'_>) -> Result<Vec<Finding>, Error> {
     Ok(findings)
 }
 
-/// Stages 1 and 2, then `dist/report.json`. Replaces `dist/public`, `dist/worker` and the report.
+/// Stages 1 to 4, then `dist/report.json`. Replaces `dist/public`, `dist/worker` and the report.
+///
+/// Uses [`finalise::default_page_html`] to pre-render `Render::Build` pages; see [`build_with`]
+/// to supply a Leptos renderer.
 ///
 /// **Stability: Experimental** · **Contexts: build**
 ///
 /// # Errors
-/// As [`check`], or a failing client build. The report is still written when the content checks
-/// fail, so the findings can be read from it.
+/// As [`check`], or a failing client build, pre-render, or finalise scan. The report is still
+/// written when checks fail, so the findings can be read from it.
 pub fn build(project: &Project<'_>) -> Result<Report, Error> {
+    build_with(project, |page| {
+        Ok(finalise::default_page_html(project.site, page))
+    })
+}
+
+/// Stages 1 to 4 with a custom page renderer, writing `dist/report.json`.
+///
+/// **Stability: Experimental** · **Contexts: build**
+///
+/// # Errors
+/// As [`build`].
+pub fn build_with<F>(project: &Project<'_>, render_page: F) -> Result<Report, Error>
+where
+    F: FnMut(&PageDef) -> Result<String, Error>,
+{
     let (shape, target) = metadata(project.root)?;
     let dist = project.root.join("dist");
     let public = dist.join("public");
@@ -179,6 +201,7 @@ pub fn build(project: &Project<'_>) -> Result<Report, Error> {
             .iter()
             .map(|r| format!("{:?} {} {:?}", r.method, r.path, r.why))
             .collect(),
+        unchecked_surfaces: Vec::new(),
     };
     let report_path = dist.join("report.json");
     let write = |report: &Report| -> Result<(), Error> {
@@ -189,13 +212,27 @@ pub fn build(project: &Project<'_>) -> Result<Report, Error> {
     verdict(&report.findings)?;
     run(project, &check_steps(project.root, shape.client))?;
     run(project, &client_steps(project, shape.client, &target))?;
+    finalise::prerender(&public, project.site, render_page)?;
+    let (finalise_out, finalise_res) = finalise::finalise_with_report(
+        &public,
+        project.site,
+        &FinaliseOptions {
+            env: project.env,
+            client: shape.client,
+            pwa: shape.pwa,
+            build_id: report.build_id.clone(),
+        },
+    );
+    report.findings.extend(finalise_out.findings);
+    report.unchecked_surfaces = finalise_out.unchecked_surfaces;
     sizes(&public, &public, &mut report.sizes)?;
     write(&report)?;
+    finalise_res?;
     Ok(report)
 }
 
 /// Prints every finding and fails if any error has no exception.
-fn verdict(findings: &[Finding]) -> Result<(), Error> {
+pub(crate) fn verdict(findings: &[Finding]) -> Result<(), Error> {
     let mut failed = 0;
     for f in findings {
         let (problem, location) = (&f.problem, &f.location);

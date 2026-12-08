@@ -3087,6 +3087,7 @@ dependencies = [
  "serde_json",
  "spodeian-site",
  "spodeian-tokens",
+ "spodeian-web-utils",
  "tokio",
  "trybuild",
  "wasm-bindgen",
