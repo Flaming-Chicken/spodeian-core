@@ -12,4 +12,5 @@ pub mod guard;
 pub mod icons;
 pub mod manifest;
 pub mod prefs;
+pub mod rt;
 mod validate;

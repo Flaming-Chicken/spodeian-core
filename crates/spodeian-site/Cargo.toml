@@ -14,11 +14,24 @@ workspace = true
 [features]
 # The build pipeline, for a project's `xtask`. Never enable it in browser or Worker crates.
 build = ["dep:serde", "dep:serde_json"]
+# Browser APIs and runtime.
+web = ["dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
+# Cloudflare Worker runtime and API server.
+server = ["dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
 
 [dependencies]
 spodeian-tokens = { workspace = true }
+web-time = { workspace = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", features = ["rt", "time"] }
 
 [dev-dependencies]
 # So that `cargo test --workspace` covers the pipeline without `--all-features`.
